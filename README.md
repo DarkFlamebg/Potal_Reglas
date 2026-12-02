@@ -229,6 +229,14 @@ python -m http.server 8765
 
 y abrir <http://localhost:8765>.
 
+## Prototipo: mapa de Los Santos y personajes 3D
+
+`mapa-los-santos.html` es un prototipo aparte: no está en el menú y lleva `noindex`. Incluye:
+- un mapa navegable de Los Santos con los tiles de SanMap y las calles de OpenSanAndreasMap;
+- una comparación de personajes 3D con las fotos de los skins de open.mp.
+
+Fuentes, comandos y cómo verificarlo: [docs/mapa-los-santos.md](docs/mapa-los-santos.md).
+
 ## Pendiente antes de publicar
 
 - [ ] Sustituir `https://TU-DOMINIO` por el dominio real en los `.html`, `sitemap.xml` y `robots.txt`.
