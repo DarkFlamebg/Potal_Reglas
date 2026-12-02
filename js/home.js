@@ -43,8 +43,10 @@ function initHomeMotion(main) {
   const wipe = $(".hero-wipe");
   document.documentElement.classList.add("motion");               // estados iniciales (ver styles.css)
 
-  /* ---------- 1. Entrada ---------- */
-  anime.timeline({ easing: "easeOutExpo" })
+  /* ---------- 1. Entrada ----------
+     La guía 3D va antes, así que la entrada se reproduce cuando la
+     portada aparece en pantalla, no al cargar la página. */
+  const intro = anime.timeline({ easing: "easeOutExpo", autoplay: false })
     .add({ targets: $(".hero-slides"), opacity: [0, 1], scale: [1.12, 1], duration: 2200, easing: "easeOutCubic" })
     .add({ targets: $$(".corner"), scale: [0, 1], opacity: [0, 1], duration: 900, delay: anime.stagger(90) }, 300)
     .add({ targets: $(".hero-eyebrow"), opacity: [0, 1], translateY: [10, 0], duration: 900 }, 500)
@@ -54,6 +56,11 @@ function initHomeMotion(main) {
     .add({ targets: $$(".hero-index li"), opacity: [0, 1], translateX: [16, 0], duration: 900, delay: anime.stagger(70) }, 1100)
     .add({ targets: $(".hero-bar"), opacity: [0, 1], duration: 900 }, 1450)
     .add({ targets: $(".hero-rule"), scaleX: [0, 1], duration: 1400, easing: "easeInOutQuart" }, 1450);
+  new IntersectionObserver((entries, obs) => {
+    if (!entries[0].isIntersecting) return;
+    obs.disconnect();
+    intro.play();
+  }, { threshold: .25 }).observe(hero);
 
   /* ---------- 3. Detalles en bucle ---------- */
   const ring = $(".dot:not(.off) .ring");

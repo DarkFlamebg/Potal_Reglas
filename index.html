@@ -39,15 +39,19 @@
   <link rel="preload" as="image" href="img/hero/carretera-1600.webp"
         imagesrcset="img/hero/carretera-800.webp 800w, img/hero/carretera-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <!-- Three.js para la guía 3D: se descarga en paralelo y no bloquea la página -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
 
   <!-- data.js = contenido · layout.js = barra, menú y pie · app.js = lógica
-       Solo en Inicio: anime.js (animaciones) y home.js (las de esta página) -->
+       Solo en Inicio: anime.js (animaciones), home.js (las de esta página)
+       y guia3d.js (guía de inicio en 3D, carga Three.js) -->
   <script src="js/data.js" defer></script>
   <script src="js/layout.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js"
           integrity="sha512-aNMyYYxdIxIaot0Y1/PLuEu3eipGCmsEUBrUq+7aVyPGMFH8z0eTP0tkqAvv34fzN6z+201d3T8HPb1svWSKHQ=="
           crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
   <script src="js/home.js" defer></script>
+  <script src="js/guia3d.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body data-page="inicio">

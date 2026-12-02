@@ -75,6 +75,37 @@ const DATA = {
     text: "El portal de Dixel RP, servidor de rol de GTA San Andreas. Todo lo que necesitas para jugar: cómo empezar, normas, sanciones, facciones, descargas y contacto con el Staff."
   },
 
+  // Guía de inicio en 3D: lo primero que se ve en la portada (js/guia3d.js).
+  // Cada paso tiene su modelo 3D, que se anima al bajar con el scroll.
+  // model: "juego" | "pc" | "servidor" | "cuenta" | "discord" | "normas"
+  // (los modelos están hechos con código en js/guia3d.js; el orden de los pasos se puede cambiar).
+  // Sin WebGL, o si el sistema pide menos movimiento, se muestran como una lista normal.
+  guide: {
+    eyebrow: "Guía de inicio",
+    title: ["Del escritorio", "a Los Santos."],
+    highlightLine: 1,
+    text: "Seis pasos para entrar a Dixel RP por primera vez. Baja para empezar.",
+    skip: "Saltar la guía",
+    steps: [
+      { model: "juego", title: "Consigue el juego",
+        text: "Necesitas GTA San Andreas para PC; no hace falta que sea original. En Descargas tienes versiones optimizadas.",
+        links: [{ label: "Ver las descargas", href: "descargas.html" }] },
+      { model: "pc", title: "Instala SA-MP",
+        text: "Te recomendamos una versión actualizada; cualquier versión compatible te permite entrar." },
+      { model: "servidor", title: "Añade el servidor",
+        text: "Guarda la IP en tus favoritos de SA-MP. Al final de esta guía tienes el botón para conectar directamente." },
+      { model: "cuenta", title: "Crea tu cuenta",
+        text: "La creas al entrar por primera vez: elige el nombre de tu personaje." },
+      { model: "discord", title: "Entra al Discord",
+        text: "Únete a la comunidad. Es obligatorio usar allí tu nombre IC.",
+        links: [{ label: "Unirme al Discord", href: "https://discord.gg/D8T9nZ4", external: true }] },
+      { model: "normas", title: "Lee las normas",
+        text: "Así evitas sanciones por desconocimiento. Empieza por los conceptos de rol.",
+        links: [{ label: "Conceptos de rol", href: "rol.html" }, { label: "Normas del servidor", href: "servidor.html" }] }
+    ],
+    end: { title: "Todo listo", text: "Conecta y nos vemos en la ciudad." }
+  },
+
   // Enlaces de la barra superior, en el orden en que se muestran (el id es también el #hash).
   // Los que comparten "group" se juntan en un desplegable con ese nombre,
   // colocado donde aparece el primero del grupo.

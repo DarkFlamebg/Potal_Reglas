@@ -20,6 +20,7 @@ Es una web **estática** (HTML, CSS y JavaScript sin frameworks ni compilación)
    - [Sanciones: buscador, filtros y colores](#7-sanciones-buscador-filtros-y-colores)
    - [Responsive](#8-responsive)
    - [Accesibilidad y rendimiento](#9-accesibilidad-y-rendimiento)
+   - [Guía de inicio en 3D](#10-guía-de-inicio-en-3d)
 2. [Estructura de carpetas](#estructura-de-carpetas)
 3. [Cómo editar el contenido](#cómo-editar-el-contenido)
 4. [Probar en local](#probar-en-local)
@@ -150,6 +151,28 @@ Todas las páginas se han revisado entre 320 px y 1568 px de ancho, sin scroll h
 - **Imágenes:** WebP en dos tamaños (800 y 1600 px). La primera captura se pide con prioridad y el resto se carga después. anime.js se carga con verificación de integridad (SRI).
 - **Ahorro de recursos:** el fondo animado y el carrusel se pausan con la pestaña oculta.
 
+### 10. Guía de inicio en 3D
+
+Lo primero que se ve en la portada es una guía de 6 pasos en 3D (**Three.js**, solo en Inicio). Al bajar con el scroll, la cámara recorre una carretera de Los Santos y se para en cada paso, donde hay un modelo que se anima según lo que has bajado:
+
+| Paso | Modelo |
+|---|---|
+| Entrada | La ciudad con palmeras y el cartel de neón «DIXEL RP» |
+| Consigue el juego | Una caja que gira y saca el disco |
+| Instala SA-MP | Un PC cuya pantalla se enciende y muestra la instalación |
+| Añade el servidor | Un coche llega hasta un cartel que se ilumina con la IP |
+| Crea tu cuenta | Un personaje aparece, se da la vuelta y saluda; su carnet se rellena |
+| Entra al Discord | Un móvil con el chat y burbujas que van apareciendo |
+| Lee las normas | Un libro sobre un atril que se abre y pasa páginas |
+| Final | Vista de la carretera recorrida, con **Conectar** y **Copiar IP** |
+
+- Los modelos están **hechos con código** (figuras low poly), así que no hay archivos 3D que descargar. Solo se baja Three.js (unos 170 KB comprimido) desde un CDN, sin bloquear la página.
+- A la derecha hay una barra con los pasos para saltar a cualquiera, y arriba el botón **Saltar la guía**, que lleva a la portada de siempre.
+- En móvil el modelo queda arriba y el texto abajo.
+- **Mejora progresiva:** sin WebGL, con «reducir movimiento» o con el ahorro de datos activado, la guía se muestra como tarjetas normales.
+- **Rendimiento:** solo se dibuja mientras la guía está a la vista. Si el PC va lento, baja la resolución sola.
+- La entrada animada de la portada ahora se reproduce al llegar a ella, no al cargar la página.
+
 ---
 
 ## Estructura de carpetas
@@ -164,7 +187,8 @@ Potal_Reglas/
 │   ├── data.js                            CONTENIDO: textos, menú, IP, redes…
 │   ├── layout.js                          Barra superior, menú y pie (compartidos)
 │   ├── app.js                             Dibuja las páginas a partir de data.js
-│   └── home.js                            Animaciones de la portada (anime.js)
+│   ├── home.js                            Animaciones de la portada (anime.js)
+│   └── guia3d.js                          Guía de inicio en 3D (Three.js) y sus modelos
 ├── img/
 │   ├── background/                        Capturas originales (sin usar en la web)
 │   ├── hero/                              Capturas de la portada en WebP (800/1600)
@@ -181,6 +205,7 @@ Casi todo se cambia en **`js/data.js`**, sin tocar HTML:
 |---|---|
 | IP, puerto, Discord, redes sociales | `site` |
 | Textos y capturas de la portada | `home` |
+| Textos y orden de la guía 3D | `guide` |
 | Menú y categorías | `nav` |
 | Captura de la cabecera de cada categoría | `groupImages` |
 | Contenido de una sección | `pages.<id>.blocks` |
@@ -191,6 +216,8 @@ Cada sección es una lista de **bloques**: `intro`, `heading`, `rules`, `cards`,
 - **Anterior / Siguiente:** sigue el orden de `nav`.
 
 Para ajustar los tiempos de la portada (duración de cada captura, cortinilla, zoom), cambia `HOME_MOTION` en `js/home.js`.
+
+En la guía 3D, cada paso de `guide.steps` elige su modelo con `model` (`juego`, `pc`, `servidor`, `cuenta`, `discord` o `normas`). Para retocar un modelo, la distancia entre escenas, la suavidad del scroll o el nombre de ejemplo del carnet, ve a `js/guia3d.js` (`GUIDE_3D` y las funciones `g3Model…`).
 
 ## Probar en local
 
@@ -205,6 +232,6 @@ y abrir <http://localhost:8765>.
 ## Pendiente antes de publicar
 
 - [ ] Sustituir `https://TU-DOMINIO` por el dominio real en los `.html`, `sitemap.xml` y `robots.txt`.
-- [ ] Indicar el formato de nombre de personaje (paso 4 de «Cómo empezar»).
+- [ ] Indicar el formato de nombre de personaje (paso 4 de «Cómo empezar»). Si no es `Nombre_Apellido`, cambia también `exampleName` en `js/guia3d.js`, que es el nombre que se escribe en el carnet de la guía 3D.
 - [ ] Escribir las descripciones de las facciones legales (SAAR, CNN, Mecánicos).
 - [ ] Revisar los textos marcados entre corchetes `[...]` en `data.js`.

@@ -622,8 +622,12 @@ function renderHome(main) {
   main.classList.remove("container");   // la portada ocupa todo el ancho
   main.classList.add("home");
 
+  /* --- Guía de inicio en 3D (antes de la portada) --- */
+  if (DATA.guide) main.appendChild(buildGuide(DATA.guide));
+
   /* --- Portada --- */
   const hero = el("section", undefined, "home-hero");
+  hero.id = "portada";   // destino del botón "Saltar la guía"
   hero.setAttribute("aria-labelledby", "home-title");
 
   // Capturas de fondo: solo la primera se descarga al entrar; el resto, después (home.js)
@@ -800,6 +804,106 @@ function renderHome(main) {
   main.appendChild(body);
 
   if (typeof initHomeMotion === "function") initHomeMotion(main);   // js/home.js
+  if (typeof initGuide3D === "function") initGuide3D(main.querySelector(".guide"));   // js/guia3d.js
+}
+
+/**
+ * GUÍA DE INICIO
+ *   Un panel por paso (más la entrada y el final). Es contenido normal:
+ *   sin 3D se lee como una lista. js/guia3d.js añade la escena 3D fija
+ *   detrás de los paneles y la mueve con el scroll.
+ */
+function buildGuide(guide) {
+  const section = el("section", undefined, "guide");
+  section.id = "guia";
+  section.setAttribute("aria-labelledby", "guide-title");
+
+  // Escena fija: lienzo 3D, progreso y botón de saltar
+  const stage = el("div", undefined, "guide-stage");
+  const canvasWrap = el("div", undefined, "guide-canvas");
+  canvasWrap.setAttribute("aria-hidden", "true");
+  stage.appendChild(canvasWrap);
+
+  const rail = el("ol", undefined, "guide-rail");
+  rail.setAttribute("aria-label", "Pasos de la guía");
+  guide.steps.forEach((s, i) => {
+    const a = link("", "#guia-paso-" + (i + 1), "guide-rail-link");
+    a.append(el("span", String(i + 1).padStart(2, "0"), "num"), el("span", s.title, "lbl"));
+    rail.appendChild(el("li")).appendChild(a);
+  });
+  stage.appendChild(rail);
+
+  const skip = link(guide.skip || "Saltar la guía", "#portada", "guide-skip");
+  const arrow = el("span", "↓", "arrow");
+  arrow.setAttribute("aria-hidden", "true");
+  skip.appendChild(arrow);
+  stage.appendChild(skip);
+  section.appendChild(stage);
+
+  const panels = el("div", undefined, "guide-panels");
+
+  // Entrada
+  const intro = el("div", undefined, "guide-panel guide-intro");
+  const introCard = el("div", undefined, "guide-card container");
+  const introCopy = el("div", undefined, "guide-copy");
+  introCopy.appendChild(el("p", guide.eyebrow, "guide-eyebrow"));
+  const h2 = el("h2", undefined, "guide-title");
+  h2.id = "guide-title";
+  h2.setAttribute("aria-label", guide.title.join(" "));
+  guide.title.forEach((line, i) => {
+    const mask = el("span", undefined, "line");
+    mask.setAttribute("aria-hidden", "true");
+    mask.appendChild(el("span", line, "line-in" + (i === guide.highlightLine ? " hl" : "")));
+    h2.appendChild(mask);
+  });
+  introCopy.append(h2, el("p", guide.text, "guide-lead"));
+  const cue = el("span", undefined, "guide-cue");
+  cue.setAttribute("aria-hidden", "true");
+  cue.appendChild(el("span"));
+  introCopy.appendChild(cue);
+  introCard.appendChild(introCopy);
+  intro.appendChild(introCard);
+  panels.appendChild(intro);
+
+  // Pasos
+  const list = el("ol", undefined, "guide-steps");
+  guide.steps.forEach((s, i) => {
+    const li = el("li", undefined, "guide-panel guide-step");
+    li.id = "guia-paso-" + (i + 1);
+    li.dataset.model = s.model;
+    const card = el("div", undefined, "guide-card container");
+    const box = el("div", undefined, "guide-box");
+    box.append(
+      el("p", "Paso " + (i + 1) + " de " + guide.steps.length, "guide-num"),
+      el("h3", s.title),
+      el("p", s.text)
+    );
+    if (s.links && s.links.length) {
+      const links = el("p", undefined, "guide-links");
+      s.links.forEach((l) => links.appendChild(link(l.label, l.href, "hero-link", l.external)));
+      box.appendChild(links);
+    }
+    card.appendChild(box);
+    li.appendChild(card);
+    list.appendChild(li);
+  });
+  panels.appendChild(list);
+
+  // Final: conectar o copiar la IP
+  const end = el("div", undefined, "guide-panel guide-end");
+  const endCard = el("div", undefined, "guide-card container");
+  const endBox = el("div", undefined, "guide-box");
+  endBox.append(el("h3", guide.end.title), el("p", guide.end.text), BLOCKS.server());
+  const more = el("p", undefined, "guide-links");
+  more.appendChild(link("Guía completa", pageUrl("empezar"), "hero-link"));
+  more.appendChild(link("Seguir al portal", "#portada", "hero-link"));
+  endBox.appendChild(more);
+  endCard.appendChild(endBox);
+  end.appendChild(endCard);
+  panels.appendChild(end);
+
+  section.appendChild(panels);
+  return section;
 }
 
 /**

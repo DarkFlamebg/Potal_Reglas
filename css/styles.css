@@ -507,6 +507,130 @@ main.home { padding-top: 0; }
 .motion .hero-title .line-in { transform: translateY(105%); }
 .motion .hero-rule { transform: scaleX(0); }
 
+/* ---------- Guía de inicio (Inicio, antes de la portada) ----------
+   Sin 3D es una lista de pasos normal. Con 3D (clase .is-3d, la pone
+   js/guia3d.js) la escena queda fija detrás y cada paso ocupa una
+   pantalla; los textos pasan por encima al bajar. */
+.guide { position: relative; }
+.guide-stage { display: none; }
+.guide-panels { position: relative; z-index: 1; }
+
+.guide-intro .guide-card { padding-top: clamp(3rem, 8vw, 6rem); padding-bottom: 2rem; }
+.guide-copy { max-width: 42rem; container-type: inline-size; }
+.guide-eyebrow { margin: 0 0 1rem; color: var(--accent); font-size: .95rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.guide-title {
+  margin: 0 0 1.25rem; font-size: clamp(1.75rem, 7vw, 5rem);
+  font-size: clamp(1.75rem, 10.5cqi, 5rem);
+  line-height: .92; letter-spacing: -.01em; overflow-wrap: normal;
+}
+.guide-title .line { display: block; overflow: hidden; padding-bottom: .06em; }
+.guide-title .line-in { display: inline-block; color: transparent; -webkit-text-stroke: 1.5px rgba(236, 232, 245, .92); }
+.guide-title .line-in.hl { color: var(--accent); -webkit-text-stroke: 0; }
+.guide-lead { margin: 0; max-width: 40ch; color: rgba(236, 232, 245, .85); font-size: clamp(1rem, 1.4vw, 1.15rem); }
+.guide-cue { display: none; }
+
+.guide-steps {
+  display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  list-style: none; margin: 0 auto; padding: 0 1rem; max-width: var(--max-width);
+}
+.guide-step { display: flex; }
+.guide-step .guide-card { display: flex; padding: 0; }
+.guide-box {
+  width: 100%; padding: 1.25rem 1.5rem;
+  background: rgba(26, 21, 41, .92); border: 1px solid var(--line-strong); border-left: 3px solid var(--accent); border-radius: var(--radius);
+}
+.guide-box h3 { margin: .2rem 0 .5rem; font-size: clamp(1.15rem, 2vw, 1.45rem); }
+.guide-box > p:not(.guide-num):not(.guide-links) { margin: 0; color: rgba(236, 232, 245, .85); }
+.guide-num { margin: 0; color: var(--accent); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.guide-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin: .5rem 0 0; }
+.guide-end .guide-card { padding-top: 1.5rem; padding-bottom: clamp(2.5rem, 6vw, 4rem); }
+.guide-end .guide-box { max-width: 40rem; }
+.guide-end .server-box { margin: 1rem 0 .25rem; }
+
+/* --- Con 3D --- */
+.guide.is-3d .guide-stage {
+  display: block; position: sticky; top: var(--topbar-h); overflow: hidden;
+  height: calc(100vh - var(--topbar-h)); height: calc(100svh - var(--topbar-h));
+  background: var(--asphalt);
+}
+.guide-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.guide.is-ready .guide-canvas { opacity: 1; }
+.guide-canvas canvas { display: block; width: 100%; height: 100%; }
+/* Sombra a la izquierda para leer el texto sobre la escena */
+.guide-stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(17, 13, 28, .8) 0%, rgba(17, 13, 28, .35) 38%, rgba(17, 13, 28, 0) 60%),
+    linear-gradient(180deg, rgba(17, 13, 28, 0) 80%, var(--asphalt) 100%);
+}
+.guide.is-3d .guide-panels {
+  margin-top: calc(-100vh + var(--topbar-h)); margin-top: calc(-100svh + var(--topbar-h));
+  pointer-events: none;   /* deja pasar el ratón a la barra de pasos */
+}
+.guide.is-3d .guide-panel {
+  display: flex; align-items: center;
+  min-height: calc(100vh - var(--topbar-h)); min-height: calc(100svh - var(--topbar-h));
+}
+.guide.is-3d .guide-panel .guide-card { width: 100%; max-width: var(--max-width); padding: 2rem 1rem; }
+.guide.is-3d .guide-box, .guide.is-3d .guide-copy { pointer-events: auto; }
+.guide.is-3d .guide-steps { display: block; padding: 0; max-width: none; }
+.guide.is-3d .guide-step .guide-card { display: block; margin: 0 auto; }
+.guide.is-3d .guide-box {
+  max-width: 26rem; background: rgba(17, 13, 28, .78);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  opacity: .25; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease;
+}
+.guide.is-3d .guide-end .guide-box { max-width: 30rem; }
+.guide.is-3d .is-current .guide-box { opacity: 1; transform: none; }
+.guide.is-3d .guide-title, .guide.is-3d .guide-lead { text-shadow: 0 2px 24px rgba(11, 8, 19, .8); }
+.guide.is-3d .guide-title .line-in { animation: guide-line-in 1.3s cubic-bezier(.16, 1, .3, 1) both; }
+.guide.is-3d .guide-title .line + .line .line-in { animation-delay: .14s; }
+@keyframes guide-line-in { from { transform: translateY(105%); } }
+
+/* Indicador para bajar */
+.guide.is-3d .guide-cue { position: relative; display: block; width: 1px; height: 48px; margin-top: 2.5rem; overflow: hidden; background: rgba(255, 255, 255, .2); }
+.guide-cue span { position: absolute; inset: 0; background: var(--accent); animation: guide-cue 1.8s cubic-bezier(.65, 0, .35, 1) infinite; }
+@keyframes guide-cue { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+/* Barra de pasos (derecha) y botón de saltar */
+.guide-rail {
+  position: absolute; z-index: 2; right: clamp(1rem, 3vw, 2.5rem); top: 50%; transform: translateY(-50%);
+  display: none; list-style: none; margin: 0; padding: 0 0 0 1px;
+}
+.guide-rail::before, .guide-rail::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, .18); }
+.guide-rail::after { background: var(--accent); transform-origin: top; transform: scaleY(var(--guide-progress, 0)); }
+.guide-rail-link {
+  display: flex; align-items: center; gap: .75rem; min-height: 40px; padding-left: 1rem;
+  color: rgba(236, 232, 245, .5); font-size: .85rem; font-weight: 600; text-decoration: none; transition: color var(--t);
+}
+.guide-rail-link .num { font-weight: 800; font-variant-numeric: tabular-nums; }
+.guide-rail-link .lbl { opacity: 0; transform: translateX(-4px); transition: opacity .25s ease, transform .25s ease; }
+.guide-rail-link:hover, .guide-rail-link[aria-current] { color: var(--text); }
+.guide-rail-link[aria-current] .num { color: var(--accent); }
+.guide-rail-link:hover .lbl, .guide-rail-link[aria-current] .lbl, .guide-rail:focus-within .lbl { opacity: 1; transform: none; }
+@media (min-width: 900px) { .guide.is-3d .guide-rail { display: block; } }
+
+.guide-skip {
+  position: absolute; z-index: 2; top: 1rem; right: clamp(1rem, 3vw, 2.5rem);
+  display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; padding: 0 1rem;
+  background: rgba(11, 8, 19, .7); border: 1px solid var(--line-strong); border-radius: 999px;
+  color: var(--text); font-size: .85rem; font-weight: 700; text-decoration: none;
+  transition: border-color var(--t), background var(--t);
+}
+.guide-skip:hover { color: var(--text); border-color: var(--accent); background: rgba(44, 29, 94, .8); }
+.guide-skip .arrow { color: var(--accent); }
+
+/* Móvil: el modelo arriba y el texto abajo */
+@media (max-width: 899px) {
+  .guide-stage::after {
+    background: linear-gradient(180deg, rgba(17, 13, 28, 0) 40%, rgba(17, 13, 28, .85) 85%, var(--asphalt) 100%);
+  }
+  .guide.is-3d .guide-panel { align-items: flex-end; }
+  .guide.is-3d .guide-panel .guide-card { padding-bottom: 1.5rem; }
+  .guide.is-3d .guide-box { max-width: none; }
+  .guide.is-3d .guide-cue { height: 32px; margin-top: 1.5rem; }
+}
+
 /* Cifras: números grandes separados por líneas finas */
 .home-body { padding-top: clamp(1.5rem, 4vw, 3rem); }
 .home-stats {
