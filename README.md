@@ -17,7 +17,7 @@ Es una web **estática** (HTML, CSS y JavaScript sin frameworks ni compilación)
    - [Contenido nuevo de «Cómo empezar»](#4-contenido-nuevo-de-cómo-empezar)
    - [Portada con capturas y anime.js](#5-portada-con-capturas-y-animejs)
    - [Páginas de sección rediseñadas](#6-páginas-de-sección-rediseñadas)
-   - [Sanciones: buscador y colores](#7-sanciones-buscador-y-colores)
+   - [Sanciones: buscador, filtros y colores](#7-sanciones-buscador-filtros-y-colores)
    - [Responsive](#8-responsive)
    - [Accesibilidad y rendimiento](#9-accesibilidad-y-rendimiento)
 2. [Estructura de carpetas](#estructura-de-carpetas)
@@ -64,7 +64,7 @@ A la derecha está el botón **Discord**, con el color oficial de Discord para d
 Se revisó la antigua guía de rol.dixel-rp.com y se incorporó lo útil:
 
 - Recuadro con la **IP del servidor** y botones para **Conectar** (abre SA-MP directamente) y **Copiar IP**.
-- Pasos numerados para entrar por primera vez.
+- Pasos en orden para entrar por primera vez, unidos por una línea, cada uno con su título y enlaces a donde toca.
 - Sobre SA-MP solo se recomienda usar una versión actualizada; cualquier versión compatible permite entrar.
 - **Requisitos del PC:** los mismos del juego original, o incluso menores gracias a los GTA optimizados de la sección Descargas.
 - Apartado «Recluta a un amigo» y enlace al Discord (`discord.gg/D8T9nZ4`).
@@ -84,7 +84,7 @@ La portada usa **capturas reales del servidor** (carpeta `img/background`), reco
 - **Fundido inferior:** la captura se disuelve en el fondo animado de la ciudad, sin cortes entre la portada y el contenido.
 - El carrusel **se detiene** cuando la portada no está a la vista o la pestaña está oculta.
 
-Debajo de la portada están las **cifras del portal** (se calculan solas a partir del contenido y cuentan al aparecer) y el **índice completo** por categorías.
+Debajo de la portada están las **cifras del portal** (se calculan solas a partir del contenido y cuentan al aparecer) y el **índice completo**, con una fila por categoría.
 
 ![Cifras e índice de la portada](docs/capturas/02-inicio-portal.jpg)
 
@@ -119,11 +119,12 @@ Todas las secciones comparten el mismo lenguaje visual de la portada.
 
 ![Fichas de descarga](docs/capturas/08-descargas.jpg)
 
-### 7. Sanciones: buscador y colores
+### 7. Sanciones: buscador, filtros y colores
 
 - **Buscador** de faltas, igual que el del glosario de Conceptos de rol. No distingue mayúsculas ni acentos.
 - Mientras buscas, se ocultan los apartados vacíos y el índice lateral se actualiza.
-- **Cada duración lleva un color según su peso**, con una leyenda debajo del buscador:
+- El buscador y los filtros **quedan fijos arriba** al bajar por la lista. Pulsando `/` se va al buscador (también en el glosario y en la FAQ, que ahora tiene buscador).
+- **Cada duración lleva un color según su peso.** Los botones de debajo del buscador sirven de leyenda y de filtro (se pueden marcar varios):
   - dorado: advertencia;
   - blanco: menos de 200 min;
   - naranja: de 200 a 499 min;

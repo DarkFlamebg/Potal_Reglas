@@ -142,6 +142,7 @@ function buildSearch(id, labelText, placeholder) {
   const field = el("div", undefined, "search");
   const label = el("label", labelText);
   label.htmlFor = id;
+  label.className = "sr-only";
   const input = el("input");
   input.type = "search";
   input.id = id;
@@ -150,8 +151,52 @@ function buildSearch(id, labelText, placeholder) {
   input.placeholder = placeholder;
   const status = el("p", "", "result-count");
   status.setAttribute("role", "status");
-  field.append(label, input);
-  return { field, input, status };
+  const key = el("kbd", "/", "search-key");     // atajo de teclado (ver initSearchShortcut)
+  key.setAttribute("aria-hidden", "true");
+  input.setAttribute("aria-keyshortcuts", "/");
+  field.append(label, input, key);
+
+  // Barra fija: el buscador (y sus filtros) sigue a la vista al bajar por la lista
+  const bar = el("div", undefined, "filter-bar");
+  bar.append(field, status);
+  return { input, status, bar, accepts: null, reset: null, apply: null };
+}
+
+/** La tecla "/" lleva al buscador de la página. */
+function initSearchShortcut() {
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+    const input = document.querySelector(".filter-bar input");
+    if (!input) return;
+    e.preventDefault();
+    input.focus();
+  });
+}
+
+/** Guarda la altura de la barra fija para que los títulos no queden debajo al saltar a ellos. */
+function trackBarHeight(wrap, bar) {
+  if (!window.ResizeObserver) return;
+  new ResizeObserver(() => {
+    const sticky = getComputedStyle(bar).position === "sticky";
+    wrap.style.setProperty("--filter-h", (sticky ? bar.offsetHeight : 0) + "px");
+  }).observe(bar);
+}
+
+/** Aviso de "Sin resultados" con un botón para quitar la búsqueda y los filtros. */
+function buildEmpty(search, hint) {
+  const empty = el("div", undefined, "empty");
+  const clear = el("button", "Ver todo otra vez", "btn btn-ghost");
+  clear.type = "button";
+  clear.addEventListener("click", () => {
+    search.input.value = "";
+    if (search.reset) search.reset();
+    search.apply();
+    search.input.focus();
+  });
+  empty.append(el("strong", "Sin resultados"), el("span", hint), clear);
+  empty.hidden = true;
+  return empty;
 }
 
 /** Filtra filas al escribir: oculta las que no coinciden y los grupos que quedan vacíos. */
@@ -160,17 +205,25 @@ function bindFilter(search, entries, groups, empty, noun, visibleRow) {
     const q = normText(search.input.value.trim());
     let shown = 0;
     entries.forEach((e) => {
-      const match = !q || e.haystack.includes(q);
+      const match = (!q || e.haystack.includes(q)) && (!search.accepts || search.accepts(e));
       e.node.hidden = !match;
       if (match) shown++;
     });
     groups.forEach((g) => { g.hidden = !g.querySelector(visibleRow); });
     empty.hidden = shown !== 0;
-    search.status.textContent = q ? shown + " de " + entries.length + " " + noun : entries.length + " " + noun;
+    search.status.textContent = (shown < entries.length ? shown + " de " : "") + entries.length + " " + noun;
     document.dispatchEvent(new CustomEvent("content:filtered"));   // el índice lateral se actualiza
   }
-  search.input.addEventListener("input", apply);
+  search.apply = apply;
+  search.input.addEventListener("input", () => { apply(); keepResultsInView(search.bar); });
   apply();
+}
+
+/** Si la barra está fija y la lista cambia, vuelve al principio de los resultados. */
+function keepResultsInView(bar) {
+  const wrap = bar.parentElement;
+  const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 60;
+  if (wrap && wrap.getBoundingClientRect().top < top) wrap.scrollIntoView();
 }
 
 /** Peso de una sanción según su duración: aviso, leve, media, grave o ban. */
@@ -205,6 +258,23 @@ const BLOCKS = {
     const ol = el("ol", undefined, "rules");
     ol.setAttribute("role", "list");   // conserva la semántica con list-style: none
     b.items.forEach((item) => ol.appendChild(el("li")).appendChild(el("span", item)));
+    return ol;
+  },
+
+  // Pasos en orden, cada uno con título y, si hace falta, enlaces al sitio que toca
+  steps: (b) => {
+    const ol = el("ol", undefined, "steps");
+    ol.setAttribute("role", "list");
+    b.items.forEach((it) => {
+      const li = el("li");
+      li.append(el("h2", it.title, "step-title"), el("p", it.text));
+      if (it.links) {
+        const p = el("p", undefined, "step-links");
+        it.links.forEach((l) => p.appendChild(link(l.label, l.href, undefined, /^https?:/.test(l.href))));
+        li.appendChild(p);
+      }
+      ol.appendChild(li);
+    });
     return ol;
   },
 
@@ -299,6 +369,7 @@ const BLOCKS = {
   // Acordeón nativo <details>/<summary>: accesible por teclado sin JS extra
   faq: (b) => {
     const wrap = el("div", undefined, "faq");
+    const entries = [];
     b.items.forEach((item) => {
       const d = el("details");
       const answer = el("div", undefined, "answer");
@@ -310,20 +381,25 @@ const BLOCKS = {
       }
       d.append(el("summary", item.q), answer);
       wrap.appendChild(d);
+      entries.push({ node: d, haystack: normText(item.q + " " + item.a) });
     });
-    return wrap;
+    if (entries.length < 8) return wrap;      // con pocas preguntas no hace falta buscar
+
+    const block = el("div", undefined, "faq-block");
+    const search = buildSearch("faq-search", "Buscar pregunta", "Buscar: IP, requisitos, compras…");
+    const empty = buildEmpty(search, "Prueba con otra palabra.");
+    block.append(search.bar, wrap, empty);
+    trackBarHeight(block, search.bar);
+    bindFilter(search, entries, [], empty, "preguntas");
+    return block;
   },
 
   // Sanciones: buscador + fila con nombre y duración.
   // La duración lleva un color según su peso (data-level, ver styles.css).
   sanctions: (b) => {
     const wrap = el("div", undefined, "sanctions-block");
-    const search = buildSearch("sanciones-search", "Buscar falta", "Por ejemplo: DM, PG, vehículo…");
-    const legend = el("ul", undefined, "sanction-legend");
-    legend.setAttribute("aria-label", "Colores de la duración");
-    [["warn", "Advertencia"], ["low", "Menos de 200 min"], ["mid", "200 a 499 min"], ["high", "500 min o más / ban"]]
-      .forEach(([lvl, text]) => { legend.appendChild(el("li", text)).dataset.level = lvl; });
-    wrap.append(search.field, legend, search.status);
+    const search = buildSearch("sanciones-search", "Buscar falta", "Buscar falta: DM, PG, vehículo…");
+    wrap.appendChild(search.bar);
 
     const entries = [];
     const groups = [];
@@ -349,17 +425,46 @@ const BLOCKS = {
         t.dataset.level = sanctionLevel(time);
         row.append(info, t);
         list.appendChild(row);
-        entries.push({ node: row, haystack: normText([name, desc || "", time, g.title].join(" ")) });
+        const level = t.dataset.level === "ban" ? "high" : t.dataset.level;   // el filtro junta ban y 500+
+        entries.push({ node: row, level, haystack: normText([name, desc || "", time, g.title].join(" ")) });
       });
       section.appendChild(list);
       wrap.appendChild(section);
       groups.push(section);
     });
 
-    const empty = el("div", undefined, "empty");
-    empty.append(el("strong", "Sin resultados"), document.createTextNode("Prueba con otra sigla o palabra."));
-    empty.hidden = true;
+    // Filtros por gravedad: son a la vez la leyenda de colores. Sin ninguno marcado se ve todo.
+    const active = new Set();
+    const chips = el("div", undefined, "chips");
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Filtrar por duración de la sanción");
+    [["warn", "Advertencia"], ["low", "Menos de 200 min"], ["mid", "200 a 499 min"], ["high", "500 min o más / ban"]]
+      .forEach(([lvl, text]) => {
+        const total = entries.filter((e) => e.level === lvl).length;
+        if (!total) return;
+        const chip = el("button", text, "chip");
+        chip.type = "button";
+        chip.dataset.level = lvl;
+        chip.setAttribute("aria-pressed", "false");
+        chip.appendChild(el("span", String(total), "chip-count"));
+        chip.addEventListener("click", () => {
+          if (!active.delete(lvl)) active.add(lvl);
+          chip.setAttribute("aria-pressed", String(active.has(lvl)));
+          search.apply();
+          keepResultsInView(search.bar);
+        });
+        chips.appendChild(chip);
+      });
+    search.bar.insertBefore(chips, search.status);
+    search.accepts = (e) => !active.size || active.has(e.level);
+    search.reset = () => {
+      active.clear();
+      chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", "false"));
+    };
+
+    const empty = buildEmpty(search, "Prueba con otra sigla o quita algún filtro.");
     wrap.appendChild(empty);
+    trackBarHeight(wrap, search.bar);
 
     bindFilter(search, entries, groups, empty, "faltas", ".sanction:not([hidden])");
     return wrap;
@@ -368,8 +473,8 @@ const BLOCKS = {
   // Glosario con buscador (ignora mayúsculas y acentos)
   glossary: (b) => {
     const wrap = el("div", undefined, "glossary");
-    const search = buildSearch("glossary-search", "Buscar concepto", "Por ejemplo: DM, vehículos, lag…");
-    wrap.append(search.field, search.status);
+    const search = buildSearch("glossary-search", "Buscar concepto", "Buscar concepto: DM, vehículos, lag…");
+    wrap.appendChild(search.bar);
 
     const entries = [];
     const groups = [];
@@ -397,10 +502,9 @@ const BLOCKS = {
       groups.push(section);
     });
 
-    const empty = el("div", undefined, "empty");
-    empty.append(el("strong", "Sin resultados"), document.createTextNode("Prueba con otra sigla o palabra."));
-    empty.hidden = true;
+    const empty = buildEmpty(search, "Prueba con otra sigla o palabra.");
     wrap.appendChild(empty);
+    trackBarHeight(wrap, search.bar);
 
     bindFilter(search, entries, groups, empty, "conceptos", ".gloss-row:not([hidden])");
     return wrap;
@@ -591,7 +695,7 @@ function renderHome(main) {
     if (i === 0) b.setAttribute("aria-current", "true");
     const track = el("span", undefined, "track");
     track.appendChild(el("span", undefined, "fill"));
-    b.append(el("span", String(i + 1).padStart(2, "0"), "num"), el("span", s.caption, "cap"), track);
+    b.append(el("span", s.caption, "cap"), track);
     b.setAttribute("aria-label", "Ver captura: " + s.caption);
     b.addEventListener("click", () => hero.dispatchEvent(new CustomEvent("hero:goto", { detail: i })));
     index.appendChild(el("li")).appendChild(b);
@@ -682,9 +786,7 @@ function renderHome(main) {
     const name = n.group || "Secciones";
     if (!groups[name]) {
       const card = el("section", undefined, "home-group");
-      const num = String(Object.keys(groups).length + 1).padStart(2, "0");
-      const head = el("h3");
-      head.append(el("span", num, "home-group-num"), document.createTextNode(name));
+      const head = el("h3", name);
       groups[name] = el("ul");
       groups[name].setAttribute("role", "list");
       card.append(head, groups[name]);
@@ -812,7 +914,8 @@ function buildToc(article) {
     const line = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--topbar-h")) || 60) + 40;
     let active = -1;
     heads.forEach((h, i) => {
-      if (h.offsetParent !== null && h.getBoundingClientRect().top <= line) active = i;
+      const extra = parseFloat(getComputedStyle(h).scrollMarginTop) || 0;   // hueco de la barra fija
+      if (h.offsetParent !== null && h.getBoundingClientRect().top <= line + extra) active = i;
     });
     // Al llegar al final, los últimos apartados no suben hasta arriba: marca el último visible
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
@@ -844,7 +947,7 @@ function buildPager(id) {
   [[order[i - 1], "prev", "Anterior"], [order[i + 1], "next", "Siguiente"]].forEach(([item, cls, dir]) => {
     if (!item) { nav.appendChild(el("span", undefined, "pager-gap")); return; }
     const a = link("", pageUrl(item.id), "pager-link " + cls);
-    a.append(el("span", dir + (item.group ? " · " + item.group : ""), "pager-dir"), el("span", item.label, "pager-label"));
+    a.append(el("span", dir, "pager-dir"), el("span", item.label, "pager-label"));
     nav.appendChild(a);
   });
   return nav;
@@ -1137,6 +1240,7 @@ function initStructuredData(id) {
 /* Arranque */
 function init() {
   renderLayout();        // barra, menú y pie (layout.js)
+  initSearchShortcut();
   initBackground();
   initAnalytics();
   router();
