@@ -23,6 +23,7 @@
    - { type: "text" | "intro" | "heading" | "notice", text }
    - { type: "list",  items: ["..."] }                      lista simple
    - { type: "rules", items: ["..."] }                      reglas numeradas 01, 02…
+   - { type: "steps", items: [{ title, text, links?: [{ label, href }] }] }   pasos en orden
    - { type: "cards", items: [{ title, text }] }
    - { type: "table", headers: [...], rows: [[...]] }
    - { type: "links", items: [{ label, text, href? }] }
@@ -58,7 +59,7 @@ const DATA = {
 
   // Texto de la página de inicio
   home: {
-    eyebrow: "Dixel RP · Servidor de rol SA:MP",
+    eyebrow: "Servidor de rol de Dixel RP en SA:MP",
     // Título de la portada: una entrada por línea. La línea highlightLine va en rosa.
     title: ["Rolea en", "Los Santos."],
     highlightLine: 1,
@@ -72,6 +73,37 @@ const DATA = {
       { src: "img/hero/noche", caption: "Patrulla nocturna" }
     ],
     text: "El portal de Dixel RP, servidor de rol de GTA San Andreas. Todo lo que necesitas para jugar: cómo empezar, normas, sanciones, facciones, descargas y contacto con el Staff."
+  },
+
+  // Guía de inicio en 3D: lo primero que se ve en la portada (js/guia3d.js).
+  // Cada paso tiene su modelo 3D, que se anima al bajar con el scroll.
+  // model: "juego" | "pc" | "servidor" | "cuenta" | "discord" | "normas"
+  // (los modelos están hechos con código en js/guia3d.js; el orden de los pasos se puede cambiar).
+  // Sin WebGL, o si el sistema pide menos movimiento, se muestran como una lista normal.
+  guide: {
+    eyebrow: "Guía de inicio",
+    title: ["Del escritorio", "a Los Santos."],
+    highlightLine: 1,
+    text: "Seis pasos para entrar a Dixel RP por primera vez. Baja para empezar.",
+    skip: "Saltar la guía",
+    steps: [
+      { model: "juego", title: "Consigue el juego",
+        text: "Necesitas GTA San Andreas para PC; no hace falta que sea original. En Descargas tienes versiones optimizadas.",
+        links: [{ label: "Ver las descargas", href: "descargas.html" }] },
+      { model: "pc", title: "Instala SA-MP",
+        text: "Te recomendamos una versión actualizada; cualquier versión compatible te permite entrar." },
+      { model: "servidor", title: "Añade el servidor",
+        text: "Guarda la IP en tus favoritos de SA-MP. Al final de esta guía tienes el botón para conectar directamente." },
+      { model: "cuenta", title: "Crea tu cuenta",
+        text: "La creas al entrar por primera vez: elige el nombre de tu personaje." },
+      { model: "discord", title: "Entra al Discord",
+        text: "Únete a la comunidad. Es obligatorio usar allí tu nombre IC.",
+        links: [{ label: "Unirme al Discord", href: "https://discord.gg/D8T9nZ4", external: true }] },
+      { model: "normas", title: "Lee las normas",
+        text: "Así evitas sanciones por desconocimiento. Empieza por los conceptos de rol.",
+        links: [{ label: "Conceptos de rol", href: "rol.html" }, { label: "Normas del servidor", href: "servidor.html" }] }
+    ],
+    end: { title: "Todo listo", text: "Conecta y nos vemos en la ciudad." }
   },
 
   // Enlaces de la barra superior, en el orden en que se muestran (el id es también el #hash).
@@ -112,13 +144,15 @@ const DATA = {
         { type: "intro", text: "Los pasos para entrar a Dixel RP por primera vez." },
         // Recuadro con la IP y los botones Conectar / Copiar IP (usa DATA.site.server)
         { type: "server" },
-        { type: "rules", items: [
-          "Consigue el juego. Necesitas GTA San Andreas para PC; no hace falta que sea original. Si no lo tienes, elige una versión en la sección Descargas.",
-          "Instala SA-MP. Te recomendamos una versión actualizada; cualquier versión compatible te permite entrar al servidor.",
-          "Añade el servidor a tus favoritos de SA-MP con la dirección S1.DIXEL-RP.COM:7777, o pulsa Conectar en el recuadro de arriba.",
-          "Crea tu cuenta al entrar. [Indica aquí el formato de nombre que exige el servidor, por ejemplo Nombre_Apellido.]",
-          "Entra al Discord de la comunidad. Es obligatorio usar allí tu nombre IC.",
-          "Lee las reglas de Discord, las normas del servidor y los conceptos de rol antes de jugar. Así evitas sanciones por desconocimiento."
+        { type: "steps", items: [
+          { title: "Consigue el juego", text: "Necesitas GTA San Andreas para PC; no hace falta que sea original. Si no lo tienes, elige una versión en la sección Descargas.",
+            links: [{ label: "Ver las descargas", href: "descargas.html" }] },
+          { title: "Instala SA-MP", text: "Te recomendamos una versión actualizada; cualquier versión compatible te permite entrar al servidor." },
+          { title: "Añade el servidor", text: "Guarda en tus favoritos de SA-MP la dirección S1.DIXEL-RP.COM:7777, o pulsa Conectar en el recuadro de arriba." },
+          { title: "Crea tu cuenta", text: "La creas al entrar. [Indica aquí el formato de nombre que exige el servidor, por ejemplo Nombre_Apellido.]" },
+          { title: "Entra al Discord de la comunidad", text: "Es obligatorio usar allí tu nombre IC." },
+          { title: "Lee las normas antes de jugar", text: "Así evitas sanciones por desconocimiento.",
+            links: [{ label: "Reglas de Discord", href: "discord.html" }, { label: "Normas del servidor", href: "servidor.html" }, { label: "Conceptos de rol", href: "rol.html" }] }
         ]},
         { type: "links", items: [
           { label: "Discord", text: "Únete al Discord de Dixel RP", href: "https://discord.gg/D8T9nZ4" }

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0813">
+  <title>Mapa de Los Santos y personajes 3D (prototipo) · Dixel RP</title>
+  <meta name="description" content="Prototipo: mapa navegable de Los Santos con tiles de SanMap y la capa vectorial de OpenSanAndreasMap, y comparación de personajes 3D con las fotos de los skins de open.mp.">
+  <meta name="robots" content="noindex">
+
+  <link rel="icon" type="image/png" href="img/dixel-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/mapa-los-santos.css">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <!-- Leaflet (mapa) · data.js y layout.js (barra, menú y pie del portal) · módulo del prototipo -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" defer></script>
+  <script src="js/data.js" defer></script>
+  <script src="js/layout.js" defer></script>
+  <script type="module" src="js/mapa-los-santos.js"></script>
+</head>
+<body data-page="mapa-los-santos">
+  <main id="contenido" class="container proto-main" tabindex="-1">
+    <header class="proto-header">
+      <p class="proto-kicker">Prototipo comunitario · sin archivos del juego</p>
+      <h1 class="page-title">Mapa de Los Santos y personajes 3D</h1>
+      <p class="intro">
+        Mapa navegable con los tiles de <strong>SanMap</strong> y las calles de <strong>OpenSanAndreasMap</strong>,
+        y una comparación de cada personaje 3D con la foto de su skin en <strong>open.mp</strong>.
+        Cómo se genera todo: <code>docs/mapa-los-santos.md</code>.
+      </p>
+    </header>
+
+    <!-- 1. MAPA -->
+    <section class="page proto-section" aria-labelledby="map-heading">
+      <div class="proto-section-head">
+        <div>
+          <h2 id="map-heading" class="block-title">1. Mapa de Los Santos</h2>
+          <p class="proto-sub">
+            Satélite hasta el zoom 5 en Los Santos (zoom 3 en el resto de San Andreas) y mapa estilizado.
+            Coordenadas de SA-MP de −3000 a 3000. Cambia de capa con el control de la esquina.
+          </p>
+        </div>
+        <div class="map-controls" role="group" aria-label="Ir a un lugar">
+          <button type="button" class="btn btn-sm" data-fly="1481,-1742,5">Pershing Square</button>
+          <button type="button" class="btn btn-sm" data-fly="2495,-1687,5">Grove Street</button>
+          <button type="button" class="btn btn-sm" data-fly="1680,-2335,4">Aeropuerto LS</button>
+          <button type="button" class="btn btn-sm" data-fly="0,0,1">San Andreas</button>
+        </div>
+      </div>
+
+      <div class="map-shell">
+        <div id="ls-map" class="ls-map" aria-label="Mapa interactivo de Los Santos"></div>
+        <div class="map-hud" aria-live="polite">
+          <span id="map-coords">SA-MP: X 1481.0 · Y -1742.0</span>
+          <span id="osam-count">OSAM: cargando…</span>
+          <span id="map-tile-status">Cargando tiles…</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PERSONAJES -->
+    <section class="page proto-section" aria-labelledby="char-heading">
+      <div class="proto-section-head">
+        <div>
+          <h2 id="char-heading" class="block-title">2. Personaje 3D frente a la foto del skin</h2>
+          <p class="proto-sub">
+            Las medidas y los colores se sacan de la foto. Si existe <code>assets/models/&lt;código&gt;-cc0.glb</code>
+            se usa ese modelo; si no, un proxy construido con esas medidas.
+          </p>
+        </div>
+        <div class="skin-controls">
+          <label for="skin-select" class="sr-only">Skin de referencia</label>
+          <select id="skin-select" class="proto-select">
+            <option value="0">Skin 0 · Carl "CJ" Johnson</option>
+            <option value="1">Skin 1 · The Truth</option>
+            <option value="271">Skin 271 · Ryder</option>
+          </select>
+          <label class="btn btn-sm file-btn" for="glb-upload">Probar un .glb</label>
+          <input id="glb-upload" type="file" accept=".glb,.gltf" class="sr-only">
+        </div>
+      </div>
+
+      <div class="compare-grid">
+        <aside class="compare-card ref-card" aria-label="Foto de referencia del skin">
+          <div class="card-bar">
+            <span class="badge">Foto de referencia · open.mp</span>
+            <span id="ref-id-badge" class="badge badge-muted">ID 0 · cj</span>
+          </div>
+          <div class="ref-stage">
+            <img id="skin-ref-img" src="assets/skins/0.png" alt="Foto de referencia del skin 0 (CJ), open.mp" width="165" height="300">
+          </div>
+          <div class="ref-spec">
+            <h3 id="ref-name">Carl "CJ" Johnson</h3>
+            <p id="ref-notes" class="ref-notes"></p>
+            <p class="ref-notes">Colores medidos en la foto:</p>
+            <div id="ref-swatches" class="swatches" aria-label="Colores medidos en la foto"></div>
+          </div>
+        </aside>
+
+        <div class="compare-card view3d-card" aria-label="Visor 3D del personaje">
+          <div class="card-bar">
+            <span class="badge badge-accent">Visor 3D</span>
+            <span id="model-status" class="badge badge-muted">Analizando la foto…</span>
+          </div>
+          <div id="three-stage" class="three-stage">
+            <canvas id="three-canvas" aria-label="Modelo 3D del personaje (arrastra para girarlo)"></canvas>
+            <div class="three-overlay">
+              <span id="scroll-stage-label">Paso 1 / 6</span>
+              <span class="three-hint">Arrastra para girar · rueda para acercar</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparación frontal a la misma escala -->
+      <div class="compare-card cmp-card">
+        <div class="card-bar">
+          <span class="badge">Comparación frontal (misma escala, sin luces)</span>
+          <label class="cmp-slider">Superposición
+            <input id="cmp-opacity" type="range" min="0" max="100" value="50">
+          </label>
+        </div>
+        <div class="cmp-body">
+          <figure><img id="cmp-photo" src="assets/skins/0.png" alt="" width="165" height="300"><figcaption>Foto</figcaption></figure>
+          <figure><canvas id="cmp-render" width="165" height="300"></canvas><figcaption>Modelo</figcaption></figure>
+          <figure><canvas id="cmp-overlay" width="165" height="300"></canvas><figcaption>Superposición</figcaption></figure>
+          <figure><canvas id="cmp-diff" width="165" height="300"></canvas>
+            <figcaption><span class="k k-both"></span>coinciden <span class="k k-photo"></span>solo foto <span class="k k-model"></span>solo modelo</figcaption></figure>
+          <div class="cmp-results">
+            <ul id="cmp-metrics" class="cmp-metrics" aria-label="Resultados de la comparación"></ul>
+            <p id="cmp-verdict" class="cmp-verdict" aria-live="polite"></p>
+            <p class="cmp-help">IoU: parte común de las dos siluetas. ΔE: diferencia de color (≤ 10 coincide, ≤ 20 aproximado).
+              Los puntos muestran el color de la foto y el del modelo.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pasos de la guía de inicio (DATA.guide); el personaje gira al bajar -->
+      <div class="scroll-guide" id="scroll-guide" aria-label="Pasos de la guía de inicio"></div>
+    </section>
+
+    <section class="page proto-section sources-box" aria-labelledby="sources-heading">
+      <h2 id="sources-heading" class="block-title">3. Fuentes y licencias</h2>
+      <ul class="sources-list">
+        <li><strong>Proyección y tiles:</strong> <a href="https://github.com/RenanMsV/SanMap" target="_blank" rel="noopener noreferrer">RenanMsV/SanMap</a> (Unlicense, commit fc75ad1). Las imágenes son vistas del mapa del juego: la licencia cubre el trabajo de SanMap, no los derechos de Rockstar.</li>
+        <li><strong>Calles, edificios y lugares:</strong> <a href="https://github.com/OpenGameMaps/gtasagit" target="_blank" rel="noopener noreferrer">OpenGameMaps/gtasagit · OpenSanAndreasMap</a> (CC BY-SA 3.0, commit 8efec0c).</li>
+        <li><strong>Fotos de los skins:</strong> <a href="https://open.mp/docs/scripting/resources/skins" target="_blank" rel="noopener noreferrer">open.mp · lista de skins</a> (imágenes en assets.open.mp), solo como referencia visual.</li>
+        <li><strong>Modelos 3D:</strong> pendientes de descarga manual (ver la documentación). Sin archivos <code>.img</code>, <code>.dff</code> ni <code>.txd</code> del juego.</li>
+      </ul>
+    </section>
+  </main>
+
+  <noscript>
+    <p class="noscript">Esta página necesita JavaScript para cargar el mapa y el visor 3D.</p>
+  </noscript>
+</body>
+</html>

@@ -17,7 +17,7 @@
                  Se detiene si la portada no se ve o la pestaña está oculta.
    3. Detalles → el punto de "Servidor online" late y la línea de
                  "Explorar" baja en bucle.
-   4. Cifras y tarjetas → cuentan y entran escalonadas al aparecer.
+   4. Cifras   → cuentan al aparecer.
 
    Para ajustar los tiempos, cambia HOME_MOTION.
    ========================================================== */
@@ -43,8 +43,10 @@ function initHomeMotion(main) {
   const wipe = $(".hero-wipe");
   document.documentElement.classList.add("motion");               // estados iniciales (ver styles.css)
 
-  /* ---------- 1. Entrada ---------- */
-  anime.timeline({ easing: "easeOutExpo" })
+  /* ---------- 1. Entrada ----------
+     La guía 3D va antes, así que la entrada se reproduce cuando la
+     portada aparece en pantalla, no al cargar la página. */
+  const intro = anime.timeline({ easing: "easeOutExpo", autoplay: false })
     .add({ targets: $(".hero-slides"), opacity: [0, 1], scale: [1.12, 1], duration: 2200, easing: "easeOutCubic" })
     .add({ targets: $$(".corner"), scale: [0, 1], opacity: [0, 1], duration: 900, delay: anime.stagger(90) }, 300)
     .add({ targets: $(".hero-eyebrow"), opacity: [0, 1], translateY: [10, 0], duration: 900 }, 500)
@@ -54,6 +56,11 @@ function initHomeMotion(main) {
     .add({ targets: $$(".hero-index li"), opacity: [0, 1], translateX: [16, 0], duration: 900, delay: anime.stagger(70) }, 1100)
     .add({ targets: $(".hero-bar"), opacity: [0, 1], duration: 900 }, 1450)
     .add({ targets: $(".hero-rule"), scaleX: [0, 1], duration: 1400, easing: "easeInOutQuart" }, 1450);
+  new IntersectionObserver((entries, obs) => {
+    if (!entries[0].isIntersecting) return;
+    obs.disconnect();
+    intro.play();
+  }, { threshold: .25 }).observe(hero);
 
   /* ---------- 3. Detalles en bucle ---------- */
   const ring = $(".dot:not(.off) .ring");
@@ -151,28 +158,18 @@ function initHomeMotion(main) {
   new IntersectionObserver((entries) => { heroVisible = entries[0].isIntersecting; sync(); }).observe(hero);
   document.addEventListener("visibilitychange", sync);
 
-  /* ---------- 4. Cifras y tarjetas al aparecer ---------- */
+  /* ---------- 4. Cifras: cuentan al aparecer ---------- */
   const reveal = new IntersectionObserver((entries, obs) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      obs.unobserve(entry.target);
-      const t = entry.target;
-
-      if (t.classList.contains("home-stats")) {
-        anime({ targets: t.querySelectorAll("li"), opacity: [0, 1], translateY: [20, 0], delay: anime.stagger(90), duration: 900, easing: "easeOutExpo" });
-        t.querySelectorAll(".stat-num").forEach((num, i) => {
-          const counter = { v: 0 };
-          anime({
-            targets: counter, v: Number(num.dataset.value), round: 1,
-            duration: 1600, delay: 150 + i * 90, easing: "easeOutExpo",
-            update: () => { num.textContent = counter.v; }
-          });
-        });
-      } else {
-        anime({ targets: t.querySelectorAll(".home-group"), opacity: [0, 1], translateY: [28, 0], delay: anime.stagger(120), duration: 1000, easing: "easeOutExpo" });
-        anime({ targets: t.querySelectorAll(".home-group li"), opacity: [0, 1], translateX: [-10, 0], delay: anime.stagger(45, { start: 250 }), duration: 700, easing: "easeOutQuad" });
-      }
+    if (!entries[0].isIntersecting) return;
+    obs.disconnect();
+    entries[0].target.querySelectorAll(".stat-num").forEach((num, i) => {
+      const counter = { v: 0 };
+      anime({
+        targets: counter, v: Number(num.dataset.value), round: 1,
+        duration: 1600, delay: 150 + i * 90, easing: "easeOutExpo",
+        update: () => { num.textContent = counter.v; }
+      });
     });
   }, { threshold: .2 });
-  main.querySelectorAll(".home-stats, .home-groups").forEach((n) => reveal.observe(n));
+  reveal.observe(main.querySelector(".home-stats"));
 }
